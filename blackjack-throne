@@ -1,0 +1,772 @@
+blackjack-throne
+blackjack-throne/
+│
+├── index.html
+├── style.css
+├── script.js
+├── firebase.js
+│
+├── assets/
+│   ├── sounds/
+│   ├── cards/
+│
+└── README.md
+rooms/
+   roomCode/
+      mode: "casino" or "friends"
+      players/
+         playerId/
+            name
+            balance
+            hand
+            bet
+            isDealer
+            hasPlayed
+      deck: []
+      dealerHand: []
+      currentTurn
+      gameState
+      leaderboard/
+const firebaseConfig = {
+  apiKey: "...",
+  authDomain: "...",
+  databaseURL: "...",
+  projectId: "...",
+  storageBucket: "...",
+  messagingSenderId: "...",
+  appId: "..."
+};
+{
+  "rules": {
+    ".read": true,
+    ".write": true
+  }
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Blackjack Throne</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js"></script>
+</head>
+<body>
+
+  <div class="main-container">
+
+    <h1 class="title">♠ BLACKJACK THRONE ♠</h1>
+    <p class="credit">Created by Monkay</p>
+
+    <!-- Home Screen -->
+    <div id="home-screen" class="card-box">
+      <input type="text" id="username" placeholder="Enter Username" />
+
+      <h3>Select Game Mode</h3>
+
+      <button onclick="createRoom('casino')" class="gold-btn">
+        🎰 Casino Mode
+      </button>
+
+      <button onclick="createRoom('friends')" class="gold-btn">
+        🏆 Friends Mode
+      </button>
+
+      <h4>OR Join Room</h4>
+      <input type="text" id="room-code" placeholder="Enter Room Code" />
+      <button onclick="joinRoom()" class="gold-btn">
+        Join Room
+      </button>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="hidden">
+
+      <div class="top-bar">
+        <h2 id="room-display"></h2>
+        <button onclick="leaveRoom()" class="red-btn">Leave</button>
+      </div>
+
+      <div class="table">
+
+        <div class="dealer-section">
+          <h3>Dealer</h3>
+          <div id="dealer-cards" class="cards"></div>
+        </div>
+
+        <div class="players-section">
+          <h3>Players</h3>
+          <div id="players-container"></div>
+        </div>
+
+      </div>
+
+      <div class="controls">
+        <input type="number" id="bet-amount" min="100" max="5000" placeholder="Enter Bet" />
+        <button onclick="placeBet()" class="gold-btn">Bet</button>
+
+        <button onclick="hit()" class="gold-btn">Hit</button>
+        <button onclick="stand()" class="gold-btn">Stand</button>
+      </div>
+
+      <div class="leaderboard">
+        <h3>Leaderboard</h3>
+        <div id="leaderboard-list"></div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script type="module" src="firebase.js"></script>
+  <script src="script.js"></script>
+
+</body>
+</html>
+body {
+  margin: 0;
+  font-family: 'Segoe UI', sans-serif;
+  background: radial-gradient(circle at center, #111 0%, #000 100%);
+  color: gold;
+  text-align: center;
+}
+
+.main-container {
+  padding: 20px;
+}
+
+.title {
+  font-size: 40px;
+  margin-bottom: 5px;
+}
+
+.credit {
+  font-size: 14px;
+  color: #aaa;
+  margin-bottom: 20px;
+}
+
+.card-box {
+  background: #1a1a1a;
+  padding: 25px;
+  border-radius: 15px;
+  width: 350px;
+  margin: auto;
+  box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+}
+
+input {
+  padding: 10px;
+  margin: 8px;
+  width: 80%;
+  border-radius: 8px;
+  border: none;
+  outline: none;
+}
+
+.gold-btn {
+  background: gold;
+  color: black;
+  border: none;
+  padding: 10px 18px;
+  margin: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: 0.3s;
+}
+
+.gold-btn:hover {
+  background: #ffd700;
+  transform: scale(1.05);
+}
+
+.red-btn {
+  background: crimson;
+  color: white;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.hidden {
+  display: none;
+}
+
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 40px;
+  align-items: center;
+}
+
+.table {
+  margin-top: 30px;
+  background: #0d0d0d;
+  padding: 20px;
+  border-radius: 20px;
+  box-shadow: 0 0 30px rgba(255, 215, 0, 0.2);
+}
+
+.cards {
+  display: flex;
+  justify-content: center;
+  margin: 10px;
+}
+
+.card {
+  width: 60px;
+  height: 90px;
+  background: white;
+  color: black;
+  margin: 5px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+}
+
+.players-section {
+  margin-top: 20px;
+}
+
+.player-box {
+  background: #1a1a1a;
+  padding: 10px;
+  margin: 10px;
+  border-radius: 10px;
+}
+
+.controls {
+  margin-top: 20px;
+}
+
+.leaderboard {
+  margin-top: 30px;
+  background: #1a1a1a;
+  padding: 15px;
+  border-radius: 15px;
+}
+
+.leaderboard-item {
+  margin: 5px 0;
+}
+// firebase.js
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, get, update, remove, onValue } 
+from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+// 🔑 PASTE YOUR FIREBASE CONFIG HERE
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_AUTH_DOMAIN",
+  databaseURL: "YOUR_DATABASE_URL",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_STORAGE_BUCKET",
+  messagingSenderId: "YOUR_MSG_ID",
+  appId: "YOUR_APP_ID"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const database = getDatabase(app);
+
+// Export so script.js can use it
+export { database, ref, set, get, update, remove, onValue };
+<script src="script.js"></script>
+<script type="module" src="script.js"></script>
+import { database, ref, set, get, update, remove, onValue } from "./firebase.js";
+
+let currentRoom = null;
+let currentPlayerId = null;
+let currentMode = null;
+
+// Generate random room code
+function generateRoomCode() {
+  return Math.random().toString(36).substring(2, 7).toUpperCase();
+}
+
+// Create Room
+window.createRoom = async function(mode) {
+  const username = document.getElementById("username").value;
+  if (!username) return alert("Enter username");
+
+  const roomCode = generateRoomCode();
+  currentRoom = roomCode;
+  currentMode = mode;
+  currentPlayerId = Date.now().toString();
+
+  await set(ref(database, "rooms/" + roomCode), {
+    mode: mode,
+    gameState: "waiting",
+    dealerIndex: 0,
+    players: {},
+    leaderboard: {}
+  });
+
+  await set(ref(database, "rooms/" + roomCode + "/players/" + currentPlayerId), {
+    name: username,
+    balance: 10000,
+    bet: 0,
+    hand: [],
+    isDealer: false,
+    hasPlayed: false
+  });
+
+  listenToRoom();
+  showGameScreen(roomCode);
+};
+
+// Join Room
+window.joinRoom = async function() {
+  const username = document.getElementById("username").value;
+  const roomCode = document.getElementById("room-code").value.toUpperCase();
+
+  if (!username || !roomCode) return alert("Enter username and room code");
+
+  const snapshot = await get(ref(database, "rooms/" + roomCode));
+  if (!snapshot.exists()) return alert("Room does not exist");
+
+  const players = snapshot.val().players || {};
+  if (Object.keys(players).length >= 4)
+    return alert("Room full (max 4 players)");
+
+  currentRoom = roomCode;
+  currentPlayerId = Date.now().toString();
+
+  await set(ref(database, "rooms/" + roomCode + "/players/" + currentPlayerId), {
+    name: username,
+    balance: 10000,
+    bet: 0,
+    hand: [],
+    isDealer: false,
+    hasPlayed: false
+  });
+
+  listenToRoom();
+  showGameScreen(roomCode);
+};
+
+// Listen for changes
+function listenToRoom() {
+  onValue(ref(database, "rooms/" + currentRoom), (snapshot) => {
+    const roomData = snapshot.val();
+    if (!roomData) return;
+
+    renderPlayers(roomData.players);
+    renderLeaderboard(roomData.players);
+  });
+}
+
+// Render Players
+function renderPlayers(players) {
+  const container = document.getElementById("players-container");
+  container.innerHTML = "";
+
+  for (let id in players) {
+    const p = players[id];
+
+    const div = document.createElement("div");
+    div.className = "player-box";
+    div.innerHTML = `
+      <strong>${p.name}</strong><br>
+      ₹${p.balance}<br>
+      Bet: ₹${p.bet}
+    `;
+
+    container.appendChild(div);
+  }
+}
+
+// Render Leaderboard
+function renderLeaderboard(players) {
+  const lb = document.getElementById("leaderboard-list");
+  lb.innerHTML = "";
+
+  const sorted = Object.values(players).sort((a, b) => b.balance - a.balance);
+
+  sorted.forEach(p => {
+    const div = document.createElement("div");
+    div.className = "leaderboard-item";
+    div.innerText = `${p.name} — ₹${p.balance}`;
+    lb.appendChild(div);
+  });
+}
+
+// Show Game Screen
+function showGameScreen(roomCode) {
+  document.getElementById("home-screen").classList.add("hidden");
+  document.getElementById("game-screen").classList.remove("hidden");
+  document.getElementById("room-display").innerText = "Room: " + roomCode;
+}
+
+// Leave Room
+window.leaveRoom = async function() {
+  if (!currentRoom || !currentPlayerId) return;
+
+  await remove(ref(database, "rooms/" + currentRoom + "/players/" + currentPlayerId));
+  location.reload();
+};
+// ----------------------
+// 🃏 BLACKJACK ENGINE
+// ----------------------
+
+function createDeck() {
+  const suits = ["♠", "♥", "♦", "♣"];
+  const values = [
+    "A","2","3","4","5","6","7","8","9","10","J","Q","K"
+  ];
+  let deck = [];
+
+  for (let suit of suits) {
+    for (let value of values) {
+      deck.push({ value, suit });
+    }
+  }
+
+  return shuffle(deck);
+}
+
+function shuffle(deck) {
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+function calculateHandValue(hand) {
+  let value = 0;
+  let aces = 0;
+
+  for (let card of hand) {
+    if (card.value === "A") {
+      value += 11;
+      aces++;
+    } else if (["K","Q","J"].includes(card.value)) {
+      value += 10;
+    } else {
+      value += parseInt(card.value);
+    }
+  }
+
+  while (value > 21 && aces > 0) {
+    value -= 10;
+    aces--;
+  }
+
+  return value;
+}
+
+// Start Game
+window.placeBet = async function() {
+  const betAmount = parseInt(document.getElementById("bet-amount").value);
+  if (!betAmount || betAmount < 100 || betAmount > 5000)
+    return alert("Bet must be between ₹100–₹5000");
+
+  const playerRef = ref(database, `rooms/${currentRoom}/players/${currentPlayerId}`);
+
+  const snapshot = await get(playerRef);
+  const playerData = snapshot.val();
+
+  if (playerData.balance < betAmount)
+    return alert("Not enough balance");
+
+  await update(playerRef, {
+    bet: betAmount,
+    balance: playerData.balance - betAmount,
+    hand: [],
+    hasPlayed: false
+  });
+
+  const roomSnap = await get(ref(database, `rooms/${currentRoom}`));
+  const roomData = roomSnap.val();
+
+  if (!roomData.deck) {
+    const newDeck = createDeck();
+    await update(ref(database, `rooms/${currentRoom}`), {
+      deck: newDeck,
+      dealerHand: [],
+      gameState: "playing"
+    });
+  }
+
+  dealInitialCards();
+};
+
+async function dealInitialCards() {
+  const roomRef = ref(database, `rooms/${currentRoom}`);
+  const snapshot = await get(roomRef);
+  const roomData = snapshot.val();
+
+  let deck = roomData.deck;
+  let players = roomData.players;
+
+  for (let id in players) {
+    if (players[id].hand.length === 0) {
+      players[id].hand.push(deck.pop());
+      players[id].hand.push(deck.pop());
+    }
+  }
+
+  let dealerHand = roomData.dealerHand || [];
+  if (dealerHand.length === 0) {
+    dealerHand.push(deck.pop());
+    dealerHand.push(deck.pop());
+  }
+
+  await update(roomRef, {
+    players,
+    dealerHand,
+    deck
+  });
+
+  renderDealer(dealerHand);
+}
+
+// Hit
+window.hit = async function() {
+  const roomRef = ref(database, `rooms/${currentRoom}`);
+  const snapshot = await get(roomRef);
+  const roomData = snapshot.val();
+
+  let deck = roomData.deck;
+  let player = roomData.players[currentPlayerId];
+
+  player.hand.push(deck.pop());
+
+  const value = calculateHandValue(player.hand);
+
+  if (value > 21) {
+    player.hasPlayed = true;
+  }
+
+  await update(roomRef, {
+    [`players/${currentPlayerId}`]: player,
+    deck
+  });
+};
+
+// Stand
+window.stand = async function() {
+  await update(ref(database, `rooms/${currentRoom}/players/${currentPlayerId}`), {
+    hasPlayed: true
+  });
+
+  checkRoundEnd();
+};
+
+async function checkRoundEnd() {
+  const roomRef = ref(database, `rooms/${currentRoom}`);
+  const snapshot = await get(roomRef);
+  const roomData = snapshot.val();
+
+  const players = roomData.players;
+
+  const allDone = Object.values(players).every(p => p.hasPlayed);
+
+  if (!allDone) return;
+
+  if (roomData.mode === "casino") {
+    await dealerPlay(roomData);
+  }
+}
+
+// Dealer auto logic (Casino Mode)
+async function dealerPlay(roomData) {
+  let dealerHand = roomData.dealerHand;
+  let deck = roomData.deck;
+
+  while (calculateHandValue(dealerHand) < 17) {
+    dealerHand.push(deck.pop());
+  }
+
+  await update(ref(database, `rooms/${currentRoom}`), {
+    dealerHand,
+    deck
+  });
+
+  settleBets(dealerHand);
+}
+
+// Settlement
+async function settleBets(dealerHand) {
+  const dealerValue = calculateHandValue(dealerHand);
+
+  const roomRef = ref(database, `rooms/${currentRoom}`);
+  const snapshot = await get(roomRef);
+  const roomData = snapshot.val();
+
+  let players = roomData.players;
+
+  for (let id in players) {
+    let player = players[id];
+    let playerValue = calculateHandValue(player.hand);
+
+    if (playerValue > 21) continue;
+
+    if (dealerValue > 21 || playerValue > dealerValue) {
+      player.balance += player.bet * 2;
+    } else if (playerValue === dealerValue) {
+      player.balance += player.bet;
+    }
+
+    player.bet = 0;
+    player.hand = [];
+    player.hasPlayed = false;
+  }
+
+  await update(roomRef, {
+    players,
+    dealerHand: [],
+    deck: null
+  });
+}
+
+function renderDealer(hand) {
+  const container = document.getElementById("dealer-cards");
+  container.innerHTML = "";
+
+  hand.forEach(card => {
+    const div = document.createElement("div");
+    div.className = "card";
+    div.innerText = card.value + card.suit;
+    container.appendChild(div);
+  });
+}
+// ----------------------
+// 🏆 FRIENDS MODE ENGINE
+// ----------------------
+
+// Assign Dealer at Start
+async function assignDealerIfNeeded(roomData) {
+  if (roomData.mode !== "friends") return;
+
+  const players = roomData.players;
+  const ids = Object.keys(players);
+
+  if (ids.length === 0) return;
+
+  let dealerIndex = roomData.dealerIndex || 0;
+  if (dealerIndex >= ids.length) dealerIndex = 0;
+
+  ids.forEach((id, index) => {
+    players[id].isDealer = index === dealerIndex;
+  });
+
+  await update(ref(database, `rooms/${currentRoom}`), {
+    players,
+    dealerIndex
+  });
+}
+
+// Override Stand for Friends Mode
+window.stand = async function() {
+  const roomSnap = await get(ref(database, `rooms/${currentRoom}`));
+  const roomData = roomSnap.val();
+
+  const player = roomData.players[currentPlayerId];
+
+  // Dealer stands → settle round
+  if (roomData.mode === "friends" && player.isDealer) {
+    settleFriendsRound(roomData);
+    return;
+  }
+
+  await update(ref(database, `rooms/${currentRoom}/players/${currentPlayerId}`), {
+    hasPlayed: true
+  });
+
+  checkFriendsRoundEnd();
+};
+
+// Check if all non-dealers finished
+async function checkFriendsRoundEnd() {
+  const roomSnap = await get(ref(database, `rooms/${currentRoom}`));
+  const roomData = roomSnap.val();
+
+  if (roomData.mode !== "friends") return;
+
+  const players = roomData.players;
+
+  const allPlayersDone = Object.values(players)
+    .filter(p => !p.isDealer)
+    .every(p => p.hasPlayed);
+
+  if (!allPlayersDone) return;
+
+  // Allow dealer to play manually now
+}
+
+// Settlement Logic (Dealer vs Players)
+async function settleFriendsRound(roomData) {
+  const players = roomData.players;
+  const dealer = Object.values(players).find(p => p.isDealer);
+  const dealerValue = calculateHandValue(dealer.hand);
+
+  for (let id in players) {
+    const player = players[id];
+
+    if (player.isDealer) continue;
+
+    const playerValue = calculateHandValue(player.hand);
+
+    if (playerValue > 21) {
+      dealer.balance += player.bet;
+    }
+    else if (dealerValue > 21 || playerValue > dealerValue) {
+      player.balance += player.bet * 2;
+    }
+    else if (playerValue === dealerValue) {
+      player.balance += player.bet;
+    }
+    else {
+      dealer.balance += player.bet;
+    }
+
+    player.bet = 0;
+    player.hand = [];
+    player.hasPlayed = false;
+  }
+
+  dealer.hand = [];
+  dealer.hasPlayed = false;
+
+  // Rotate dealer
+  let ids = Object.keys(players);
+  let nextDealerIndex = (roomData.dealerIndex + 1) % ids.length;
+
+  await update(ref(database, `rooms/${currentRoom}`), {
+    players,
+    dealerIndex: nextDealerIndex,
+    dealerHand: [],
+    deck: null
+  });
+
+  assignDealerIfNeeded({
+    mode: "friends",
+    players,
+    dealerIndex: nextDealerIndex
+  });
+}
+
+// Forfeit Bet If Player Leaves Mid-Round
+window.leaveRoom = async function() {
+  const roomRef = ref(database, `rooms/${currentRoom}`);
+  const snapshot = await get(roomRef);
+  const roomData = snapshot.val();
+
+  if (roomData && roomData.mode === "friends") {
+    const player = roomData.players[currentPlayerId];
+
+    if (player && player.bet > 0) {
+      const dealer = Object.values(roomData.players).find(p => p.isDealer);
+      if (dealer) dealer.balance += player.bet;
+    }
+  }
+
+  await remove(ref(database, `rooms/${currentRoom}/players/${currentPlayerId}`));
+  location.reload();
+};
